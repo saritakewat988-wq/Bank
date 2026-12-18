@@ -1,0 +1,17 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Anime Post Bank (nakli paisa)</title>
+<style>body{font:16px system-ui;max-width:420px;margin:auto;padding:14px;background:#eef5f1}input,button{box-sizing:border-box;width:100%;padding:11px;margin-top:8px;font:inherit}#g{display:grid;grid-template-columns:1fr 1fr;gap:8px}img{width:100%;height:150px;object-fit:contain}</style></head><body>
+<h2>Anime Post Bank</h2><p><b>Sirf khel: nakli paisa.</b> Asli bank PIN na daalein.</p>
+<div id="out"><input id="email" type="email" placeholder="Email"><button id="ot">OTP bhejein</button><input id="otp" inputmode="numeric" maxlength="6" placeholder="Email wala OTP"><input id="name" placeholder="Naam (sirf naya account)"><input id="pin" type="password" maxlength="4" inputmode="numeric" placeholder="Naya app PIN (sirf naya account)"><button id="li">Login / Sign up</button></div>
+<div id="in" hidden><h3 id="me"></h3><input id="to" placeholder="Receiver account no"><input id="amt" type="number" placeholder="Raqam"><button id="sd">Paise bhejein</button><button id="rf">Refresh</button><h3>Store</h3><div id="g"></div><h3>History</h3><ul id="h"></ul></div>
+<script>
+const $=id=>document.getElementById(id);let token='';
+async function call(url,body={}){try{const r=await fetch('/api/'+url,{method:'POST',headers:{authorization:token},body:JSON.stringify(body)}),d=await r.json();if(d.error){alert(d.error);return}return d}catch(e){alert('Server se connect nahi hua.')}}
+async function load(url='me',body){const d=await call(url,body);if(!d)return;
+$('me').textContent=d.name+' | ₹'+d.bal+' | A/c '+d.acct;
+$('g').replaceChildren(...d.items.map((x,i)=>{const c=document.createElement('div');c.innerHTML=`<img src="/img/stamp${i+1}.jpg" alt="">`;const b=document.createElement('button');b.textContent=x.own?'Aapka hai':x.n+' ₹'+x.p;b.disabled=x.own;b.onclick=()=>{const pin=prompt('Apna app PIN daalein');if(pin)load('buy',{item:i,pin})};c.append(b);return c}));
+$('h').replaceChildren(...d.history.map(t=>{const l=document.createElement('li');l.textContent=t.from===d.acct?'-₹'+t.amt+' → '+t.to:'+₹'+t.amt+' ← '+t.from;return l}))}
+$('ot').onclick=async()=>{if(await call('otp',{email:$('email').value}))alert('OTP bhej diya. Email check karein.')};
+$('li').onclick=async()=>{const d=await call('verify',{email:$('email').value,otp:$('otp').value.trim(),name:$('name').value,pin:$('pin').value});if(!d)return;token=d.token;$('pin').value=$('otp').value='';$('out').hidden=true;$('in').hidden=false;load()};
+$('rf').onclick=()=>load();
+$('sd').onclick=()=>load('send',{to:$('to').value.trim(),amt:$('amt').value});
+</script></body></html>
